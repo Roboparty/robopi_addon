@@ -1,0 +1,6 @@
+# Keep USB3 SuperSpeed devices and the onboard Genesys Logic USB3.1 hub
+# runtime-active. SuperSpeed resume can fail after autosuspend and the hub
+# may drop every downstream device until it is re-plugged.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{speed}=="5000", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{speed}=="10000", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05e3", ATTR{idProduct}=="0626", ATTR{power/control}="on"

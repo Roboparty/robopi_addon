@@ -18,7 +18,31 @@ ROBOOS_PREFIX = Path(os.environ.get("ROBOOS_PREFIX") or Path(__file__).resolve()
 # The older 121-byte ABI has the same package version and is NOT compatible.
 FRAME = struct.Struct('<7dIH2d33sHHHIIB')
 # 连续收到该数量的 io_state=0x00100000 有效帧才关断小电池（B0 拉低）。
-OFF_FRAMES_REQUIRED = 3
+# 默认 8；可动态调整：环境变量 BMS_GPIO_OFF_FRAMES 或命令行 --off-frames N（1-60），
+# 命令行优先于环境变量。服务通过 /etc/default/robopi-bms-gpio 注入环境变量。
+DEFAULT_OFF_FRAMES = 8
+ENV_OFF_FRAMES = 'BMS_GPIO_OFF_FRAMES'
+MIN_OFF_FRAMES, MAX_OFF_FRAMES = 1, 60
+
+
+def resolve_off_frames(cli_value=None):
+    """CLI argument wins over the environment variable; env wins over the default."""
+    raw = cli_value
+    source = 'command line'
+    if raw is None:
+        raw = os.environ.get(ENV_OFF_FRAMES)
+        source = f'environment {ENV_OFF_FRAMES}'
+    if raw is None:
+        return DEFAULT_OFF_FRAMES, 'default'
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        raise SystemExit(f'invalid {source} off-frames value: {raw!r}')
+    if not MIN_OFF_FRAMES <= value <= MAX_OFF_FRAMES:
+        raise SystemExit(
+            f'{source} off-frames value {value} out of range '
+            f'[{MIN_OFF_FRAMES}, {MAX_OFF_FRAMES}]')
+    return value, source
 FIELDS = ('double voltage; double current; double temperature; double percentage; '
           'double charge; double capacity; double design_capacity; '
           'uint32_t protect_status; uint16_t work_state; double max_cell_voltage; '
@@ -72,24 +96,28 @@ class Outputs:
         self.fds = []
 
 
-def apply_frame(frame, outputs, off_frames=0):
+def apply_frame(frame, outputs, off_frames=0, off_frames_required=None):
     values = FRAME.unpack(frame)
     if values[-1] not in (0, 1) or not all(math.isfinite(x) for x in values[:7]):
         raise ValueError('Invalid BatteryStatus frame; GPIO unchanged')
+    if off_frames_required is None:
+        off_frames_required = DEFAULT_OFF_FRAMES
     io_state, power_on = values[-2:]
     if io_state == 0x00100000:
         off_frames += 1
         # 未凑满连续帧数前保持 B0，不关断。
-        b0 = 0 if off_frames >= OFF_FRAMES_REQUIRED else None
+        b0 = 0 if off_frames >= off_frames_required else None
     else:
         off_frames = 0
         b0 = 1 if io_state in (0x0010000A, 0x0010000F) else None
-    outputs.set_levels(b0, 0, f'valid battery data io_state=0x{io_state:08X} off_frames={off_frames}')
+    outputs.set_levels(b0, 0, f'valid battery data io_state=0x{io_state:08X} off_frames={off_frames}/{off_frames_required}')
     return io_state, power_on, off_frames
 
 
-def monitor(path, outputs, stopping, retry=1.0, poll=0.5):
+def monitor(path, outputs, stopping, retry=1.0, poll=0.5, off_frames_required=None):
     last_status = None
+    if off_frames_required is None:
+        off_frames_required = DEFAULT_OFF_FRAMES
     while not stopping():
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
             client.settimeout(poll)
@@ -120,7 +148,8 @@ def monitor(path, outputs, stopping, retry=1.0, poll=0.5):
                 pending += part
                 if len(pending) == FRAME.size:
                     try:
-                        io_state, power_on, off_frames = apply_frame(pending, outputs, off_frames)
+                        io_state, power_on, off_frames = apply_frame(
+                            pending, outputs, off_frames, off_frames_required)
                     except ValueError as exc:
                         # 坏帧一律清零计数（宁可晚关断也不误关），GPIO 不动。
                         off_frames = 0
@@ -142,7 +171,12 @@ def main():
     parser.add_argument('--out1', default='/sys/class/leds/dual_battery_b0/brightness')
     parser.add_argument('--out2', default='/sys/class/leds/dual_battery_c2/brightness')
     parser.add_argument('--check', action='store_true', help='validate ABI and paths without GPIO writes')
+    parser.add_argument('--off-frames', type=int, default=None, metavar='N',
+                        help=f'consecutive io_state=0x00100000 frames required before pulling B0 low '
+                             f'(default: ${ENV_OFF_FRAMES} or {DEFAULT_OFF_FRAMES}, range {MIN_OFF_FRAMES}-{MAX_OFF_FRAMES})')
     args = parser.parse_args()
+    off_frames_required, off_frames_source = resolve_off_frames(args.off_frames)
+    print(f'off_frames_required={off_frames_required} (from {off_frames_source})', flush=True)
     validate_header(args.header)
     for path in (args.out1, args.out2):
         if not os.path.exists(path):
@@ -163,7 +197,8 @@ def main():
         signal.signal(signal.SIGINT, stop)
         with contextlib.closing(Outputs((args.out1, args.out2))) as outputs:
             outputs.set_levels(1, 0, 'startup: B0 high until explicit battery-off state')
-            monitor(args.socket, outputs, lambda: stopped)
+            monitor(args.socket, outputs, lambda: stopped,
+                    off_frames_required=off_frames_required)
 
 
 if __name__ == '__main__':

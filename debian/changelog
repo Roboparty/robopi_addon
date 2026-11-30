@@ -1,3 +1,21 @@
+robopi-addon (1.8.23-1) stable; urgency=medium
+
+  * robopi-bms-gpio: raise the consecutive battery-off frames required to
+    pull B0 low from 3 to 8, and make it dynamically adjustable at runtime
+    via /etc/default/robopi-bms-gpio (BMS_GPIO_OFF_FRAMES) or the
+    --off-frames command-line option (range 1-60; command line wins over
+    the environment).
+
+ -- wentywenty <2321901849@qq.com>  Fri, 27 Nov 2026 22:00:00 +0800
+
+robopi-addon (1.8.22-2) stable; urgency=medium
+
+  * Add the USB3 autosuspend udev rule for RoboPi2 and apply it to
+    devices already present during upgrade. The global boot argument
+    remains an image-only setting.
+
+ -- wentywenty <2321901849@qq.com>  Tue, 24 Nov 2026 19:20:00 +0800
+
 robopi-addon (1.8.22-1) stable; urgency=medium
 
   * Bundle PMIC v0.1.13 STM32F103C8 candidate; the control UART moves to

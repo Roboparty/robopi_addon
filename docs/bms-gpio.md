@@ -13,7 +13,7 @@ GPIO1_B0 和 GPIO0_C2 使用现有设备树的 gpio-leds 接口：
 | --- | --- |
 | 服务启动 | B0 高，C2 低 |
 | 完整有效帧 io_state=0x0010000A 或 0x0010000F | B0 高，C2 低 |
-| 连续 3 个完整有效帧 io_state=0x00100000 | B0 低，C2 低 |
+| 连续 N 个完整有效帧 io_state=0x00100000（N 见下文，默认 8） | B0 低，C2 低 |
 | 其他有效 io_state（包括0x00000000） | B0 保持，C2 低 |
 | 无效/坏帧（校验失败） | 输出不变，但清零关断计数 |
 | socket EOF、连接失败或接收错误 | 高 |
@@ -41,10 +41,30 @@ cat /sys/class/leds/dual_battery_c2/brightness
 
 GPIO LED 节点必须为 active-high，trigger 为 none。不要同时运行其他
 写这些节点的脚本或硬件测试。真实电平需用万用表/示波器确认。
-升级/首次启动会将 B0 设高、C2 设低；B0 仅在连续收到 3 个明确关机值 0x00100000
-的有效帧后拉低。中间任何其他有效帧、无效/坏帧或 socket 断开都会重置计数
+升级/首次启动会将 B0 设高、C2 设低；B0 仅在连续收到 N 个明确关机值 0x00100000
+的有效帧后拉低（N 默认 8）。中间任何其他有效帧、无效/坏帧或 socket 断开都会重置计数
 （宁可晚关断也不误关）。
 请在允许切换电源控制信号时操作。
+
+## 关断帧数动态调整
+
+B0 关断所需的连续帧数 N 可运行时调整（默认 8，范围 1-60），优先级：
+命令行 `--off-frames N` > 环境变量 `BMS_GPIO_OFF_FRAMES` > 内置默认 8。
+
+```bash
+# 方式一：改环境变量配置文件（systemd 服务读取），改完重启服务
+sudo sed -i 's/^BMS_GPIO_OFF_FRAMES=.*/BMS_GPIO_OFF_FRAMES=8/' /etc/default/robopi-bms-gpio
+sudo systemctl restart robopi-bms-gpio
+
+# 方式二：手动运行时指定
+sudo ${ROBOOS_PREFIX:-/opt/roboparty}/bin/robopi-bms-gpio --off-frames 8
+
+# 启动日志会打印实际生效值与来源
+journalctl -u robopi-bms-gpio -n 5 --no-pager   # off_frames_required=8 (from environment ...)
+```
+
+N 越大，误关断风险越低，但对大电池掉线的反应越慢；帧率约为每秒数帧，
+N=8 时大约需要 2 秒左右完成关断判定。
 
 目标镜像可能使用 ext4 commit=600。手动部署后必须执行 sudo sync 并等待返回，
 再进行断电测试；包安装脚本也会在切换 GPIO 服务前执行 sync。

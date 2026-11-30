@@ -30,11 +30,13 @@ install: all
 	# BMS GPIO daemon.
 	install -D -m 0755 scripts/robopi-bms-gpio.py $(DESTDIR)$(ROBOOS_PREFIX)/bin/robopi-bms-gpio
 	install -D -m 0644 etc/systemd/system/robopi-bms-gpio.service $(DESTDIR)/lib/systemd/system/robopi-bms-gpio.service
+	install -D -m 0644 etc/default/robopi-bms-gpio $(DESTDIR)/etc/default/robopi-bms-gpio
 	install -D -m 0644 docs/bms-gpio.md $(DESTDIR)/usr/share/doc/robopi-addon/bms-gpio.md
 
 # AIC8800 USB Wi-Fi naming and hotplug selection. Drivers and firmware are in BSP.
 	install -D -m 0644 etc/udev/rules.d/70-robopi-usb-wifi-name.rules $(DESTDIR)/etc/udev/rules.d/70-robopi-usb-wifi-name.rules
 	install -D -m 0644 etc/udev/rules.d/90-robopi-usb-wifi-select.rules $(DESTDIR)/etc/udev/rules.d/90-robopi-usb-wifi-select.rules
+	install -D -m 0644 etc/udev/rules.d/99-robopi-usb3-no-autosuspend.rules $(DESTDIR)/etc/udev/rules.d/99-robopi-usb3-no-autosuspend.rules
 	install -D -m 0644 etc/systemd/system/robopi-wifi-autoselect.service $(DESTDIR)/lib/systemd/system/robopi-wifi-autoselect.service
 	mkdir -p $(DESTDIR)$(ROBOOS_PREFIX)/bin $(DESTDIR)/lib/systemd/system
 

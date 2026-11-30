@@ -9,6 +9,8 @@ StartLimitBurst=3
 [Service]
 Type=simple
 EnvironmentFile=-/etc/roboos/env
+# 小电池关断所需的连续关断帧数：BMS_GPIO_OFF_FRAMES（默认 8，范围 1-60）。
+EnvironmentFile=-/etc/default/robopi-bms-gpio
 ExecCondition=/bin/bash -lc 'test -f "$${ROBOOS_PREFIX:-/opt/roboparty}/include/bms_driver.hpp"'
 ExecStart=/bin/bash -lc 'exec /usr/bin/python3 "$${ROBOOS_PREFIX:-/opt/roboparty}/bin/robopi-bms-gpio"'
 Restart=on-failure
