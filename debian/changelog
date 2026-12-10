@@ -1,3 +1,14 @@
+robopi-addon (1.8.25-1) stable; urgency=medium
+
+  * udev: pin the RK3588 PL330 DMA controller (fea10000.dma-controller) to
+    power/control=on. The RP1 end-of-line SOP stopped the controller from
+    autosuspending because BMS and CAN traffic stalled; the rule now ships
+    with the package and the maintainer script applies the same policy to an
+    already present controller. The USB3 autosuspend rule also matches the
+    05e3:0620 backplane hub used by the SOP.
+
+ -- wentywenty <2321901849@qq.com>  Tue, 09 Dec 2026 18:30:00 +0800
+
 robopi-addon (1.8.24-1) stable; urgency=medium
 
   * robopi-bms-gpio: sequence-based shutdown detection. The real long-press

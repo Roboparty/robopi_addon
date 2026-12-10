@@ -92,3 +92,17 @@ GPIO LED 节点必须为 active-high，trigger 为 none。不要同时运行其�
 目标镜像可能使用 ext4 commit=600。手动部署后必须执行 sudo sync 并等待返回，
 再进行断电测试；包安装脚本也会在切换 GPIO 服务前执行 sync。
 建议先用 sudo reboot 验证自启动，而不是直接拔电池。
+
+## PL330 DMA 常开
+
+`99-rp1-pl330-always-on.rules` 把 RK3588 的 PL330 DMA 控制器
+（`fea10000.dma-controller`）固定为 `power/control=on`。该控制器自动休眠时
+BMS 与 CAN 会出现停顿，RP1 下线测试 SOP 因此要求关闭其自动休眠。
+
+包安装脚本会对已存在的控制器直接写入 `on`，udev 规则负责后续重新绑定。
+检查：
+
+```bash
+paste -d ' ' /sys/bus/amba/devices/fea10000.dma-controller/power/{control,runtime_status}
+# 期望 on active
+```

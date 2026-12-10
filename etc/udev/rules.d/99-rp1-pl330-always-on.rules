@@ -1,0 +1,6 @@
+# Keep the RK3588 PL330 DMA controller runtime-active.
+# BMS and CAN traffic stalled when this controller autosuspended; the RP1
+# end-of-line SOP therefore pins it to power/control=on. The udev rule covers
+# later binds, the maintainer script applies the same policy to an already
+# present device.
+ACTION=="add|bind", SUBSYSTEM=="amba", KERNEL=="fea10000.dma-controller", TEST=="power/control", ATTR{power/control}="on"

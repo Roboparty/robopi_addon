@@ -37,6 +37,8 @@ install: all
 	install -D -m 0644 etc/udev/rules.d/70-robopi-usb-wifi-name.rules $(DESTDIR)/etc/udev/rules.d/70-robopi-usb-wifi-name.rules
 	install -D -m 0644 etc/udev/rules.d/90-robopi-usb-wifi-select.rules $(DESTDIR)/etc/udev/rules.d/90-robopi-usb-wifi-select.rules
 	install -D -m 0644 etc/udev/rules.d/99-robopi-usb3-no-autosuspend.rules $(DESTDIR)/etc/udev/rules.d/99-robopi-usb3-no-autosuspend.rules
+	# RK3588 PL330 DMA: keep runtime-active, see the RP1 end-of-line SOP.
+	install -D -m 0644 etc/udev/rules.d/99-rp1-pl330-always-on.rules $(DESTDIR)/etc/udev/rules.d/99-rp1-pl330-always-on.rules
 	install -D -m 0644 etc/systemd/system/robopi-wifi-autoselect.service $(DESTDIR)/lib/systemd/system/robopi-wifi-autoselect.service
 	mkdir -p $(DESTDIR)$(ROBOOS_PREFIX)/bin $(DESTDIR)/lib/systemd/system
 

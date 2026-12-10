@@ -54,6 +54,13 @@ if [ "$1" = configure ]; then
         # fails; keep the service failure and logs available for diagnosis.
         systemctl restart robopi-usb-wifi.service || echo "robopi-addon: USB Wi-Fi initialization failed; inspect journalctl -u robopi-usb-wifi" >&2
         udevadm control --reload-rules || true
+        # Apply the PL330 policy to the controller already present. The udev
+        # rule covers later binds; BMS and CAN stall when this controller
+        # autosuspends, so the RP1 end-of-line SOP pins it on.
+        pl330=/sys/bus/amba/devices/fea10000.dma-controller
+        if [ -w "$pl330/power/control" ]; then
+            echo on > "$pl330/power/control" 2>/dev/null || true
+        fi
         # Apply the USB3 policy to devices already present. The udev rule
         # covers later hotplug; this avoids replaying every USB add rule.
         for dev in /sys/bus/usb/devices/*; do
@@ -61,13 +68,15 @@ if [ "$1" = configure ]; then
             case "$(cat "$dev/speed" 2>/dev/null)" in
                 5000|10000) echo on > "$dev/power/control" 2>/dev/null || true ;;
             esac
-            if [ "$(cat "$dev/idVendor" 2>/dev/null)" = "05e3" ] && \
-               [ "$(cat "$dev/idProduct" 2>/dev/null)" = "0626" ]; then
-                echo on > "$dev/power/control" 2>/dev/null || true
+            if [ "$(cat "$dev/idVendor" 2>/dev/null)" = "05e3" ]; then
+                case "$(cat "$dev/idProduct" 2>/dev/null)" in
+                    0626|0620) echo on > "$dev/power/control" 2>/dev/null || true ;;
+                esac
             fi
         done
         echo "robopi-addon: USB Wi-Fi naming rule installed; reboot or replug USB Wi-Fi to apply wlan1."
         echo "robopi-addon: USB3 autosuspend rule installed; existing USB3 devices set power/control=on."
+        echo "robopi-addon: PL330 DMA rule installed; fea10000.dma-controller set power/control=on."
         # Default onboard wlan0 to unmanaged when no selection exists yet.
         nm_live=/etc/NetworkManager/conf.d/90-robopi-wifi-select.conf
         if [ ! -f /etc/roboparty/wifi-interface ] && [ ! -f "$nm_live" ]; then

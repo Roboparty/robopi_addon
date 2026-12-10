@@ -4,3 +4,6 @@
 ACTION=="add", SUBSYSTEM=="usb", ATTR{speed}=="5000", ATTR{power/control}="on"
 ACTION=="add", SUBSYSTEM=="usb", ATTR{speed}=="10000", ATTR{power/control}="on"
 ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05e3", ATTR{idProduct}=="0626", ATTR{power/control}="on"
+# RP1 backplane hub uses 05e3:0620; the speed rules above already match it,
+# this keeps the PID list aligned with the end-of-line SOP.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05e3", ATTR{idProduct}=="0620", ATTR{power/control}="on"
