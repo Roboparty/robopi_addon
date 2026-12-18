@@ -97,6 +97,13 @@ install: all
 	install -D -m 0644 etc/modules-load.d/robopi-ws2812.conf \
 		$(DESTDIR)/etc/modules-load.d/robopi-ws2812.conf
 
+	# WS2812 Python library, imported as `roboparty_leds`. It lives in the
+	# prefix dist-packages, which is on PYTHONPATH for the RoboParty services.
+	install -d $(DESTDIR)$(ROBOOS_PREFIX)/lib/python3/dist-packages
+	cp -r scripts/roboparty_leds \
+		$(DESTDIR)$(ROBOOS_PREFIX)/lib/python3/dist-packages/
+	rm -rf $(DESTDIR)$(ROBOOS_PREFIX)/lib/python3/dist-packages/roboparty_leds/__pycache__
+
 	# Remaining board service units. Enable/start policy lives in Debian maintainer scripts.
 	install -D -m 0644 etc/systemd/system/robopi-ethernet-mac.service \
 		$(DESTDIR)/lib/systemd/system/robopi-ethernet-mac.service
