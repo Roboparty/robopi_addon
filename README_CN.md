@@ -10,6 +10,28 @@
 这个包会配置并启用部分 systemd 服务。首次安装或升级前，建议保留串口或另一条
 有线连接，避免 Wi-Fi 自动切换或设备重启影响当前 SSH 会话。
 
+## 接收 Jetson NX 手柄
+
+在带 ROS 2 和 `roboparty-rp-server` 的 RoboPi2 镜像上安装本包。NX 需安装配套的 `roboparty-nvi`。RoboPi2 接 NX 的 `eth0`，只接收来自 `192.168.137.4` 的手柄帧。第三块板 `192.168.137.3` 接 NX 的 `eth1`。首次从旧版 NXJoy 迁移时两端都要升级，之后可单独升级。安装时会禁用旧独立转发服务的开机启动，保留原文件。
+
+```bash
+sudo apt install ./robopi-addon_1.8.28-2_arm64.deb
+sudo reboot
+```
+
+`robopi-ethernet-static` 配置 `192.168.137.250/24`。`robopi-joy-relay` 接收发往该地址 UDP 19123 的手柄状态，校验 6 个轴和 17 个按键后发到本机 `127.0.0.1:9123`。由镜像原有的 `rp-joy-bridge` 发布 ROS 2 `/joy`，无需修改 `start_robot.sh`。只校验来源 IP 和数据格式，不提供身份认证，应使用隔离内网。
+
+验收时保持执行器断电，手柄只接 NX，不同时使用 App 遥控或本地手柄。摇杆回中、扳机和按键松开至少 0.5 秒，再操作手柄。有效输入中断约 0.25 秒后转发一次全零状态，恢复后需再次回中。
+
+```bash
+systemctl is-active robopi-ethernet-static robopi-joy-relay rp-joy-bridge
+for n in 2 3 4; do ping -c 2 -W 1 192.168.137.$n; done
+journalctl -b -u robopi-joy-relay -n 10 --no-pager
+sudo -u robo -H bash -lc 'source /opt/ros/jazzy/setup.bash && ros2 topic echo /joy'
+```
+
+转动摇杆或按键时检查 `axes` 和 `buttons` 是否变化。服务处于 active 状态只说明进程已启动。可在源码目录执行 `python3 -B -m unittest discover -s tests` 验证来源过滤、回中和断流处理。
+
 ## 快速索引
 
 以下 USB-CAN、HPM、CAN 和同步诊断命令需另行安装 `roboparty-analyze`。

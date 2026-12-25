@@ -25,6 +25,8 @@ build/robopi-hw-test: src/hw_test.c
 # Stage the complete filesystem tree under DESTDIR. During Debian builds,
 # DESTDIR is debian/robopi-addon rather than the host system root.
 install: all
+	install -D -m 0755 scripts/robopi-joy-relay.py $(DESTDIR)$(ROBOOS_PREFIX)/bin/robopi-joy-relay
+	install -D -m 0644 etc/systemd/system/robopi-joy-relay.service $(DESTDIR)/lib/systemd/system/robopi-joy-relay.service
 	install -D -m 0755 scripts/robopi-ethernet-static.sh $(DESTDIR)$(ROBOOS_PREFIX)/bin/robopi-ethernet-static
 	install -D -m 0644 etc/systemd/system/robopi-ethernet-static.service $(DESTDIR)/lib/systemd/system/robopi-ethernet-static.service
 	# BMS GPIO daemon.

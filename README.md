@@ -14,6 +14,14 @@ console or an alternative wired connection available during the first
 installation or upgrade, because Wi-Fi selection and device restarts may
 interrupt the current SSH session.
 
+## Jetson NX gamepad
+
+On RoboPi2 images with ROS 2 and the existing `rp-joy-bridge`, install this
+package and reboot. Install `roboparty-nvi` on the NX and reboot it as well.
+The relay forwards validated input from UDP 19123 to the local bridge on
+127.0.0.1:9123. Use an isolated network because source IP filtering does
+not authenticate the sender. See the [installation and checks](README_CN.md#接收-jetson-nx-手柄).
+
 ## Quick reference
 
 USB-CAN, HPM, CAN, and synchronized diagnostic commands below require the

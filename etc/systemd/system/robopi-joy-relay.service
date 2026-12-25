@@ -1,0 +1,18 @@
+[Unit]
+Description=Relay Jetson gamepad input to the RoboPi joy bridge
+Wants=rp-joy-bridge.service
+After=robopi-ethernet-static.service rp-joy-bridge.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=-/etc/roboos/env
+ExecStart=/bin/bash -c 'exec "$${ROBOOS_PREFIX:-/opt/roboparty}/bin/robopi-joy-relay"'
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

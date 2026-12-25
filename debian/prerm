@@ -2,6 +2,7 @@
 set -e
 
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
+    systemctl disable --now robopi-joy-relay.service 2>/dev/null || true
     systemctl stop robopi-ws2812-white.service 2>/dev/null || true
 fi
 
