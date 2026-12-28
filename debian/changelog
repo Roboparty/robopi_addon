@@ -1,3 +1,10 @@
+robopi-addon (1.8.29-1) stable; urgency=medium
+
+  * udev: give /dev/robopi-ws2812 to the gpio group with mode 0660 so normal
+    users can drive the WS2812 strip without sudo.
+
+ -- RoboParty <2321901849@qq.com>  Mon, 28 Dec 2026 19:35:00 +0800
+
 robopi-addon (1.8.28-2) stable; urgency=medium
 
   * Relay Jetson gamepad input to the local ROS joy bridge at boot.

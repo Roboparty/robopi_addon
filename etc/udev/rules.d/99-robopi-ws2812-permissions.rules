@@ -1,0 +1,5 @@
+# The BSP driver registers /dev/robopi-ws2812 as a misc device owned by
+# root:root with mode 0660, so only root can drive the LED strip. Move it to
+# the gpio group, which every normal user joins at first login, so
+# robopi-ws2812 and the roboparty_leds library work without sudo.
+ACTION=="add|change", SUBSYSTEM=="misc", KERNEL=="robopi-ws2812", GROUP="gpio", MODE="0660"

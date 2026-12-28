@@ -98,6 +98,9 @@ install: all
 	# WS2812 autoload entry for the BSP-provided driver.
 	install -D -m 0644 etc/modules-load.d/robopi-ws2812.conf \
 		$(DESTDIR)/etc/modules-load.d/robopi-ws2812.conf
+	# Hand /dev/robopi-ws2812 to the gpio group so normal users can drive it.
+	install -D -m 0644 etc/udev/rules.d/99-robopi-ws2812-permissions.rules \
+		$(DESTDIR)/etc/udev/rules.d/99-robopi-ws2812-permissions.rules
 
 	# WS2812 Python library, imported as `roboparty_leds`. It lives in the
 	# prefix dist-packages, which is on PYTHONPATH for the RoboParty services.

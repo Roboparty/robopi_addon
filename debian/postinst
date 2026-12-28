@@ -107,6 +107,13 @@ if [ "$1" = configure ]; then
         systemctl restart robopi-bms-gpio.service || echo "robopi-addon: BMS GPIO service failed; check journalctl -u robopi-bms-gpio" >&2
         # Load the BSP-provided driver now; modules-load.d owns the boot path.
         modprobe robopi-ws2812 2>/dev/null || true
+        # The permission rule targets the gpio group, which the Armbian BSP
+        # already creates for normal users; create it here too so an
+        # addon-only install on another image still gets a working node.
+        getent group gpio >/dev/null 2>&1 || groupadd --system gpio 2>/dev/null || true
+        # The permission rule runs on add; replay it for a node that already
+        # existed before this upgrade, otherwise it stays root:root 0660.
+        udevadm trigger --action=change --settle --sysname-match=robopi-ws2812 2>/dev/null || true
         systemctl restart robopi-ws2812-white.service 2>/dev/null || true
     fi
 fi
